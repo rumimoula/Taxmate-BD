@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#006a4e">
+<title>Taxmate BD</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* VOICE everyday money tool on a phone; calm, exact, bilingual
+   IDEA a pocket deduction book: search, tear off a slip, keep it
+   PICTURE the deduction slip as a full-screen sheet, net-to-vendor figure drawn large
+   COLOUR Bangladesh green app bar and nav, white pages, red only for money held back
+   TYPE Anek Bangla display, Hind Siliguri text, system fallbacks offline
+   LAYOUT app bar with search, scrolling list, bottom tabs; slip slides up over the list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1512);--ink:light-dark(#0f1a16,#e8f0ec);--mute:light-dark(#4d5d56,#a3b5ac);--line:light-dark(#dde6e1,#25332d);--green:#006a4e;--green2:light-dark(#e8f3ee,#13241d);--red:light-dark(#c8102e,#ff5a6e);--paper:light-dark(#f6faf8,#111d18);--card:light-dark(#ffffff,#15211c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Hind Siliguri",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Anek Bangla","Hind Siliguri",system-ui,sans-serif;font-weight:650;letter-spacing:-.02em;line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:720px;margin:0 auto;position:relative;overflow:clip;background:var(--bg)}
+.bar{background:var(--green);color:#fff;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 12px) 16px 14px}
+.bar .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar h1{font-size:26px}
+.bar .fy{font-size:13px;color:#cfe6dc;white-space:nowrap}
+.sw{margin-top:10px;position:relative}
+.sw input{width:100%;font:inherit;font-size:17px;padding:12px 44px 12px 14px;border-radius:12px;border:2px solid transparent;background:#fff;color:#0f1a16;min-height:50px}
+.sw input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.sw input:focus{outline:none;border-color:#f4c430}
+.clr{position:absolute;right:4px;top:3px;width:44px;height:44px;border:0;background:none;color:#4d5d56;font-size:22px;display:none}
+.sw.has .clr{display:block}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:0 16px 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:36px;padding:4px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.1);color:#fff;font-size:14px}
+.chip[aria-pressed=true]{background:#fff;color:#006a4e;font-weight:600}
+.pane{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 24px}
+.pane[hidden]{display:none}
+.hint{color:var(--mute);font-size:14px;margin:0 0 10px}
+.res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;min-height:64px}
+.res:active{background:var(--green2)}
+.res b{font-weight:600;font-size:16px;line-height:1.3}
+.res .bn{color:var(--mute);font-size:14px}
+.res .rt{grid-row:1/span 2;grid-column:2;display:flex;flex-direction:column;gap:4px;align-items:end;justify-content:center}
+.tag{font-size:12.5px;font-weight:600;padding:2px 7px;border-radius:6px;white-space:nowrap;background:var(--green2)}
+.tag.v{background:transparent;border:1px solid var(--line);color:var(--mute);font-weight:500}
+.ai{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--green2);font-size:15px}
+.ai[hidden]{display:none}
+.askai{width:100%;min-height:48px;border-radius:12px;border:1px dashed var(--green);background:transparent;font-weight:600;margin-top:4px}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))}
+.nav button{border:0;background:none;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--mute)}
+.nav button[aria-current=page]{color:var(--green);font-weight:600}
+.nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sheet{position:absolute;inset:0;background:var(--paper);display:grid;grid-template-rows:auto minmax(0,1fr);transform:translateY(100%);visibility:hidden;z-index:5}
+.sheet.on{transform:none;visibility:visible}
+@media(prefers-reduced-motion:no-preference){.sheet{transition:transform .26s ease,visibility .26s}}
+.sh{background:var(--green);color:#fff;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 6px) 8px 12px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px;align-items:start}
+.back{width:48px;height:48px;border:0;background:none;color:#fff}
+.back svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.sh h2{font-size:22px;padding-top:10px}
+.sh .bn{color:#cfe6dc;font-size:14px;margin-top:4px}
+.sb{overflow-y:auto;padding:16px 16px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 24px)}
+.field label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.amt{width:100%;font:inherit;font-size:22px;font-weight:600;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:52px;font-variant-numeric:tabular-nums}
+.amt:focus{outline:2px solid var(--green)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:48px;margin-top:12px}
+.seg button{flex:1;border:0;background:var(--card);font-size:15px;padding:6px}
+.seg button[aria-pressed=true]{background:var(--green);color:#fff;font-weight:600}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line);font-size:15px}
+.tg input{width:22px;height:22px;accent-color:var(--green);flex:none}
+.big{margin:18px 0 4px}
+.big span{color:var(--mute);font-size:14px}
+.big strong{display:block;font-family:"Anek Bangla",system-ui,sans-serif;font-size:clamp(38px,11vw,54px);line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rows{width:100%;border-collapse:collapse;font-size:15px}
+.rows td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}
+.rows td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:12px}
+.rows .ded td{color:var(--red);font-weight:600}
+.rows .tot td{font-weight:600;border-top:2px solid var(--ink)}
+.rows small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.notes{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14.5px}
+.notes p{margin:0 0 6px}.notes p:last-child{margin:0}
+.warn{color:var(--red)}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.act{min-height:48px;border-radius:12px;border:1px solid var(--green);background:transparent;font-weight:600}
+.act.pri{background:var(--green);color:#fff}
+.toast{position:absolute;left:50%;bottom:calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 76px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.on{opacity:1}
+.sec{font-size:20px;margin:6px 0 10px}
+.empty{color:var(--mute);font-size:15px;padding:12px 0}
+.hist{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px}
+.hist b{font-weight:600;font-size:15px}
+.hist span{color:var(--mute);font-size:13.5px}
+.hist strong{grid-row:1/span 2;grid-column:2;align-self:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+.link{border:0;background:none;color:var(--green);font-weight:600;min-height:44px;padding:0}
+.law{width:100%;border-collapse:collapse;font-size:14.5px;margin-bottom:20px}
+.law td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}
+.law td:first-child{font-weight:600;padding-right:12px;width:44%}
+.feed{list-style:none;margin:0 0 20px;padding:0;font-size:14.5px}
+.feed li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.feed li span:last-child{white-space:nowrap;font-weight:600}
+.steps{list-style:none;margin:0 0 16px;padding:0;position:relative}
+.steps::before{content:"";position:absolute;left:17px;top:18px;bottom:18px;width:3px;background:var(--green)}
+.steps li{position:relative;padding:0 0 14px 50px;font-size:14.5px}
+.steps li i{position:absolute;left:0;top:0;width:37px;height:37px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:600;border:3px solid var(--bg)}
+.steps li.gate i{background:var(--red)}
+.steps b{display:block;font-size:16px}
+.fine{color:var(--mute);font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="row"><h1>Taxmate BD</h1><span class="fy">FY 2026-27 rules</span></div>
+    <form class="sw" id="sform" role="search">
+      <input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Describe the payment" placeholder="truck bhara, office rent, অফিস ভাড়া">
+      <button class="clr" type="button" id="clr" aria-label="Clear search">&times;</button>
+    </form>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <main class="pane" id="p-search">
+    <div class="ai" id="aibox" aria-live="polite" hidden></div>
+    <p class="hint" id="count"></p>
+    <div id="results"></div>
+    <button class="askai" type="button" id="askai" hidden>Not right? Ask Taxmate AI</button>
+  </main>
+  <main class="pane" id="p-hist" hidden>
+    <h2 class="sec">Saved slips</h2>
+    <div id="saved"></div>
+    <h2 class="sec" style="margin-top:18px">Recent searches</h2>
+    <div id="recent"></div>
+  </main>
+  <main class="pane" id="p-laws" hidden>
+    <h2 class="sec">How rules stay current</h2>
+    <ol class="steps">
+      <li><i>1</i><b>Watch</b>NBR Acts and SRO pages, the Gazette and bdlaws are checked daily.</li>
+      <li><i>2</i><b>Read</b>AI drafts the changed rates and service codes, with a diff against today's rules.</li>
+      <li class="gate"><i>3</i><b>Approve</b>A tax professional checks every change against the gazette text.</li>
+      <li><i>4</i><b>Publish</b>A new rule version reaches the app with its effective date.</li>
+    </ol>
+    <h2 class="sec">What changed on 1 July 2026</h2>
+    <ul class="feed" id="feed"></ul>
+    <h2 class="sec">Laws in this rule base</h2>
+    <table class="law"><tbody id="laws"></tbody></table>
+    <p class="fine">Rule base FY 2026-27, compiled 28 Nov 2026 from practitioner summaries of the Finance Act 2026, TDS Rules 2026 and VDS Rules 2025 as amended. Rules marked "verify" rest on one source or carry a known ambiguity. Check against the official gazette before relying on a rate. Not tax advice. App version 0.2.0.</p>
+  </main>
+
+  <nav class="nav" aria-label="Sections">
+    <button type="button" data-tab="search" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search</button>
+    <button type="button" data-tab="hist"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved</button>
+    <button type="button" data-tab="laws"><svg viewBox="0 0 24 24"><path d="M4 5h7v15H4zM13 5h7v15h-7z"/></svg>Laws</button>
+  </nav>
+
+  <section class="sheet" id="sheet" aria-modal="true" role="dialog" aria-labelledby="stitle">
+    <div class="sh">
+      <button class="back" type="button" id="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div><h2 id="stitle"></h2><div class="bn" id="sbn"></div></div>
+    </div>
+    <div class="sb" id="slip"></div>
+  </section>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+{
+const R=[
+// Goods & supply (s.89, Rule 3)
+{id:'supply',c:'Goods',t:'Supply of goods (general)',bn:'পণ্য সরবরাহ (সাধারণ)',k:'supply, supplier, purchase, buy, bought, kena, kinlam, kinbo, mal, goods, material, stationery, office supplies, spare parts, parts, tools, equipment purchase, procurement, joghandar, জোগানদার, পণ্য, সরবরাহ, কেনা, মালামাল, order',tds:{r:5,s:'ITA 2023 s.89, TDS Rule 3 (default rate)'},vds:{r:10,code:'S037.00',goods:1,n:'Procurement provider. No VDS if the supplier issues Mushak 6.3 at 15% VAT.'}},
+{id:'steel',c:'Goods',t:'Cement, iron, steel, rod, ferro-alloy',bn:'সিমেন্ট, রড, স্টিল',k:'cement, rod, steel, iron, mild steel, ms rod, rebar, angle, channel, ferro alloy, ferro-alloy, রড, সিমেন্ট, লোহা, স্টিল',tds:{r:2,s:'ITA 2023 s.89, TDS Rule 3'},vds:{r:10,code:'S037.00',goods:1,n:'No VDS if Mushak 6.3 at 15% is issued.'}},
+{id:'scrap',c:'Goods',t:'MS scrap, billet and recyclable goods',bn:'স্ক্র্যাপ, বিলেট, রিসাইকেল পণ্য',k:'scrap, ms scrap, melting scrap, billet, recycle, recycling, recyclable, waste metal, vangari, bhangari, ভাঙারি, স্ক্র্যাপ, বিলেট',tds:{r:1,s:'ITA 2023 s.89, TDS Rule 3 (recycling: 1% flat)'},vds:{r:10,code:'S037.00',goods:1,n:'No VDS if Mushak 6.3 at 15% is issued.'},v:'MS billet and local MS scrap were 0.5% in FY 2025-26; one 2026 summary puts all recyclable goods at 1% flat. Confirm the MS item in the TDS Rules 2026.'},
+{id:'agri',c:'Goods',t:'Rice, fish, meat, eggs, milk, edible oil, sugar, spices, cotton',bn:'চাল, মাছ, মাংস, ডিম, দুধ, তেল, চিনি',k:'rice, chal, paddy, dhan, fish, mach, meat, mangsho, egg, dim, milk, dudh, edible oil, soybean oil, tel, sugar, chini, spices, moshla, salt, lobon, onion, potato, alu, dal, lentil, flour, atta, cotton, poultry feed, honey, agricultural, agro, food items, kacha bazar, চাল, মাছ, মাংস, ডিম, দুধ, তেল, চিনি, মশলা, তুলা',tds:{r:0.5,s:'ITA 2023 s.89, TDS Rule 3'},vds:{r:null,txt:'Most unprocessed food is VAT-exempt; no VDS.'}},
+{id:'fruit',c:'Goods',t:'Fruits',bn:'ফল',k:'fruit, fruits, fol, phol, mango, aam, banana, kola, ফল',tds:{r:2,s:'ITA 2023 s.89, TDS Rule 3'},vds:{r:null,txt:'Fresh fruit is VAT-exempt; no VDS.'}},
+{id:'rawmat',c:'Goods',t:'Industrial raw and packing materials',bn:'শিল্পের কাঁচামাল ও প্যাকিং ম্যাটেরিয়াল',k:'raw material, raw materials, kacha mal, packing material, packaging material, carton, poly bag, bag, drum, chemical, industrial input, কাঁচামাল, প্যাকিং',tds:{r:3,s:'ITA 2023 s.89, TDS Rule 3 (packing cut from 5%)'},vds:{r:10,code:'S037.00',goods:1,n:'No VDS if Mushak 6.3 at 15% is issued.'}},
+{id:'books',c:'Goods',t:'Books (non-government buyer)',bn:'বই',k:'book, books, boi, text book, publication, বই',tds:{r:3,s:'ITA 2023 s.89, TDS Rule 3'},vds:{r:null,txt:'Books are VAT-exempt; no VDS.'}},
+{id:'gold',c:'Goods',t:'Gold, silver, jewellery, gems',bn:'সোনা, রুপা, গহনা',k:'gold, shona, silver, rupa, jewellery, jewelry, ornament, gohona, diamond, gem, platinum, সোনা, গহনা',tds:{r:0.5,s:'ITA 2023 s.89 / s.112KA, TDS Rule 3'},vds:{r:null,txt:'VAT is charged by the jeweller; no VDS listed.'}},
+{id:'fuel',c:'Goods',t:'Fuel, lubricant and gas',bn:'জ্বালানি তেল, লুব্রিকেন্ট',k:'fuel, diesel, octane, petrol, lubricant, mobil, oil marketing company, padma, meghna, jamuna, cng, gas bill, tel, ডিজেল, অকটেন, জ্বালানি',tds:{r:0.6,s:'ITA 2023 s.89, TDS Rule 3 (oil marketing co. / gas distribution)'},vds:{r:null,txt:'VAT is collected at source by the supplier; no VDS.'},n:'No deduction on fuel or gas bought at a petrol pump or CNG station. Dealer/agent supplies have their own rate; refinery supplies 1%.'},
+{id:'tobacco',c:'Goods',t:'Tobacco raw materials',bn:'তামাকজাত কাঁচামাল',k:'tobacco, cigarette, bidi, zarda, gul, তামাক, বিড়ি',tds:{r:10,s:'ITA 2023 s.89, TDS Rule 3'},vds:{r:10,code:'S037.00',goods:1,n:'No VDS if Mushak 6.3 at 15% is issued.'}},
+{id:'yarn',c:'Goods',t:'Yarn; RMG sub-contract (100% export)',bn:'সুতা; রপ্তানিমুখী সাব-কন্ট্রাক্ট',k:'yarn, suta, garments subcontract, rmg subcontract, knitting, dyeing subcontract, সুতা',tds:{r:1,s:'ITA 2023 s.89, TDS Rule 3'},vds:{r:null,txt:'Export-linked supplies are usually zero-rated; check the supplier’s Mushak 6.3.'}},
+{id:'furniture',c:'Goods',t:'Furniture',bn:'আসবাবপত্র',k:'furniture, chair, table, almirah, almari, sofa, desk, cabinet, asbab, ফার্নিচার, আসবাব, চেয়ার, টেবিল',tds:{r:5,s:'ITA 2023 s.89, TDS Rule 3'},vds:{r:7.5,code:'S024.00',n:'Furniture manufacturer and sales centre.'}},
+// Contracts & works
+{id:'construction',c:'Works',t:'Construction and civil works contractor',bn:'নির্মাণ ঠিকাদার',k:'construction, civil work, civil works, building work, contractor, thikadar, ঠিকাদার, nirman, নির্মাণ, renovation, fit out, interior work, road work, boundary wall, shed, roofing, plumbing, electrical work, wiring, painting, rong, tiles',tds:{r:5,s:'ITA 2023 s.89, TDS Rule 3 (construction/engineering)'},vds:{r:10,code:'S004.00',n:'Construction firm.'}},
+{id:'mfg',c:'Works',t:'Manufacturing, processing, conversion (job work)',bn:'উৎপাদন, প্রসেসিং, কনভার্সন',k:'job work, manufacturing, processing, conversion, fabrication, machining, toll manufacturing, contract manufacturing, galvanizing, welding job, ওয়েল্ডিং, fabrication work',tds:{r:5,s:'ITA 2023 s.89, TDS Rule 3'},vds:{r:15,code:'S099.20',n:'No VDS if the contract manufacturer issues Mushak 6.3 at 15%.'},v:'Service code for job work depends on the activity; S099.20 (other services) used here.'},
+{id:'printing',c:'Works',t:'Printing, packaging, binding',bn:'ছাপাখানা, প্রিন্টিং',k:'printing, print, press, chapakhana, ছাপা, banner print, leaflet, brochure, visiting card, binding, label printing, poster print',tds:{r:5,s:'ITA 2023 s.89, TDS Rule 3'},vds:{r:15,code:'S008.10',n:'Printing press.'}},
+{id:'engineering',c:'Works',t:'Engineering, architecture or interior design firm',bn:'ইঞ্জিনিয়ারিং ও আর্কিটেকচার ফার্ম',k:'engineering firm, design, drawing, architect, architecture, structural design, interior design, interior decorator, supervision, soil test, survey design, নকশা, ডিজাইন, আর্কিটেক্ট',tds:{ind:15,co:7.5,s:'ITA 2023 s.90, TDS Rule 4 (professional service)'},vds:{r:15,code:'S051.00 / S050.10',n:'Engineering firm; architect or interior designer.'},v:'If the bill is for technical assistance rather than professional design, the technical-service rate (10% firm / 15% individual) applies.'},
+{id:'survey',c:'Works',t:'Survey agency, inspection',bn:'সার্ভে এজেন্সি',k:'survey, surveyor, inspection, draft survey, cargo survey, pre shipment inspection, সার্ভে',tds:{r:10,s:'ITA 2023 s.90, TDS Rule 4 (other services)'},vds:{r:15,code:'S020.00',n:'Survey agency.'},n:'General insurance surveyor fees fall under s.101 at 15%.'},
+// Professional services
+{id:'consult',c:'Professional',t:'Advisory or consultancy fee',bn:'পরামর্শক ফি',k:'consultant, consultancy, advisory, adviser, advisor, poramorsho, পরামর্শ, পরামর্শক, consulting fee, management consultant, study, feasibility study',tds:{ind:15,co:7.5,s:'ITA 2023 s.90, TDS Rule 4'},vds:{r:15,code:'S032.00',n:'Consultancy and supervisory firm.'}},
+{id:'legal',c:'Professional',t:'Lawyer or legal adviser fee',bn:'আইনজীবীর ফি',k:'lawyer, advocate, ukil, উকিল, legal, legal fee, case fee, mamla, মামলা, court, notary, legal opinion, barrister, আইনজীবী',tds:{ind:15,co:7.5,s:'ITA 2023 s.90, TDS Rule 4 (professional service)'},vds:{r:15,code:'S045.00',n:'Legal adviser.'}},
+{id:'audit',c:'Professional',t:'Audit and accounting fee',bn:'অডিট ও হিসাবরক্ষণ ফি',k:'audit, auditor, chartered accountant, ca firm, accounting, bookkeeping, tax return filing, tax consultant, অডিট, হিসাব',tds:{ind:15,co:7.5,s:'ITA 2023 s.90, TDS Rule 4 (professional service)'},vds:{r:15,code:'S034.00',n:'Audit and accounting firm.'}},
+{id:'technical',c:'Professional',t:'Technical service or technical assistance fee',bn:'টেকনিক্যাল সার্ভিস ফি',k:'technical service, technical assistance, technical fee, know how, commissioning, installation, erection, machine installation, calibration, technician, টেকনিক্যাল',tds:{ind:15,co:10,s:'ITA 2023 s.90, TDS Rule 4'},vds:{r:15,code:'S099.20',n:'Other services, unless a specific code fits.'}},
+{id:'honorarium',c:'Professional',t:'Meeting fee, training fee, honorarium',bn:'সম্মানী, মিটিং ফি, প্রশিক্ষণ ফি',k:'honorarium, sommani, সম্মানী, meeting fee, board meeting fee, director fee, trainer fee, speaker fee, resource person, judge fee, examiner fee, guest lecture',tds:{r:20,s:'ITA 2023 s.90, TDS Rule 4 (raised from 10%)'},vds:{r:15,code:'S053.00',n:'Applies to board meeting participants; other honoraria to individuals are usually outside VDS.'}},
+{id:'freelancer',c:'Professional',t:'Freelancer or content creator',bn:'ফ্রিল্যান্সার',k:'freelancer, freelance, content creator, youtuber, influencer, video editor, graphic designer, logo design, ফ্রিল্যান্সার, ডিজাইনার',tds:{ind:15,co:7.5,s:'ITA 2023 s.90, TDS Rule 4 (professional service)'},vds:{r:0,code:'SRO 255/2026',n:'Freelancer and content-creator services are VAT-exempt until 30 June 2029.'},v:'Whether a given freelance job is "professional" or "other service" (10%) depends on the work.'},
+// Facility & staffing
+{id:'security',c:'Facility',t:'Security guard service',bn:'নিরাপত্তা প্রহরী সেবা',k:'security, guard, security guard, darowan, daroan, দারোয়ান, প্রহরী, নিরাপত্তা, watchman, ansar',tds:{r:1,g:1,alt:'or 10% of the agency commission, whichever is higher',s:'ITA 2023 s.90, TDS Rule 4'},vds:{r:15,code:'S040.00',n:'Security service.'}},
+{id:'cleaning',c:'Facility',t:'Cleaning and janitorial service',bn:'পরিচ্ছন্নতা সেবা',k:'cleaning, cleaner, janitor, housekeeping, porishkar, পরিষ্কার, পরিচ্ছন্নতা, pest control, washroom cleaning, office cleaning',tds:{r:1,g:1,alt:'or 10% of the agency commission, whichever is higher',s:'ITA 2023 s.90, TDS Rule 4'},vds:{r:15,code:'S065.00',n:'Building, floor and premises cleaning or maintenance.'}},
+{id:'manpower',c:'Facility',t:'Manpower supply, outsourced staff',bn:'জনবল সরবরাহ',k:'manpower, labour supply, labor, outsourcing, outsource staff, contract worker, temporary staff, lebar, sromik, শ্রমিক, জনবল, loader, unloader, coolie',tds:{r:1,g:1,alt:'or 10% of the agency commission, whichever is higher',s:'ITA 2023 s.90, TDS Rule 4'},vds:{r:15,code:'S072.00',n:'Manpower supply or management.'}},
+{id:'catering',c:'Facility',t:'Catering, food for meetings and events',bn:'ক্যাটারিং, মিটিংয়ের খাবার',k:'catering, caterer, food, lunch, dinner, nasta, snacks, iftar, khabar, খাবার, meeting lunch, decorator, decoration, ডেকোরেটর',tds:{r:2,g:1,s:'ITA 2023 s.90, TDS Rule 4 (2% of gross bill)'},vds:{r:15,code:'S002.00',n:'Decorators and caterers.'}},
+{id:'repair',c:'Facility',t:'Repair and maintenance',bn:'মেরামত ও রক্ষণাবেক্ষণ',k:'repair, maintenance, servicing, meramot, মেরামত, ac repair, ac servicing, generator servicing, machine repair, lift maintenance, computer repair, amc, fix, thik kora',tds:{r:2,s:'ITA 2023 s.90, TDS Rule 4 (cut from 5%)'},vds:{r:15,code:'S031.00',n:'Repair and maintenance.'}},
+{id:'garage',c:'Facility',t:'Motor garage or workshop (vehicle servicing)',bn:'মোটর গ্যারেজ, ওয়ার্কশপ',k:'garage, workshop, car servicing, car repair, vehicle repair, gari repair, denting, painting car, tyre, wheel alignment, গ্যারেজ, ওয়ার্কশপ, dockyard, ship repair',tds:{r:5,s:'ITA 2023 s.90, TDS Rule 4 (cut from 8%)'},vds:{r:10,code:'S003.10',n:'Motor garage and workshop. Dockyards: S003.20 at 15%.'}},
+// Transport & vehicles
+{id:'transport',c:'Transport',t:'Transport, carrying, truck or lorry hire',bn:'পরিবহন, মাল বহন, ট্রাক ভাড়া',k:'transport, transportation, carrying, carrying contractor, truck, lorry, covered van, pickup, trailer, truck bhara, truck vara, gari bhara, freight, delivery, haulage, lighter, lighterage, barge, vessel hire, boat, nouka, ট্রাক ভাড়া, পরিবহন, মাল বহন',tds:{r:2,s:'ITA 2023 s.90, TDS Rule 4 (cut from 5%)'},vds:{r:15,code:'S048.00',n:'Transport contractor: 5% if carrying petroleum products, otherwise 15%.'},v:'Sources differ on the non-petroleum VDS rate for transport contractors. Inland vessels may also pay fixed advance tax under s.139.'},
+{id:'rentacar',c:'Transport',t:'Rent-a-car, microbus or car hire',bn:'রেন্ট-এ-কার, গাড়ি ভাড়া',k:'rent a car, rent-a-car, car hire, car rental, microbus, micro, hiace, noah, jeep hire, driver with car, gari bhara, গাড়ি ভাড়া, মাইক্রো',tds:{r:2,s:'ITA 2023 s.90, TDS Rule 4 (vehicle rental)'},vds:{r:15,code:'S049.00',n:'Rent-a-car provider.'}},
+{id:'ride',c:'Transport',t:'Ride sharing (Uber, Pathao)',bn:'রাইড শেয়ারিং',k:'uber, pathao, obhai, ride sharing, ride share, cab',tds:{r:2,s:'ITA 2023 s.90, TDS Rule 4 (sharing economy)'},vds:{r:null,txt:'VAT is charged by the platform on its commission; no VDS at user level.'},v:'Small personal rides by employees are usually reimbursed, not withheld.'},
+{id:'courier',c:'Transport',t:'Courier, packing and shifting',bn:'কুরিয়ার, প্যাকিং ও শিফটিং',k:'courier, parcel, document courier, sundarban, sa paribahan, dhl, fedex, express mail, packing and shifting, house shifting, office shifting, mover, কুরিয়ার, বাসা বদল',tds:{r:2,g:1,s:'ITA 2023 s.90, TDS Rule 4 (2% of gross bill)'},vds:{r:15,code:'S028.00',n:'Courier and express mail. Packing and shifting: S099.20.'}},
+{id:'cnf',c:'Transport',t:'C&F (clearing and forwarding) agent',bn:'সিএন্ডএফ এজেন্ট',k:'c&f, cnf, c and f, clearing agent, clearing and forwarding, customs clearing, port clearing, সিএন্ডএফ',tds:{r:10,s:'ITA 2023 s.122 (on commission)'},vds:{r:null,txt:'C&F VAT is collected at the customs house; no separate VDS.'}},
+{id:'freight',c:'Transport',t:'Freight forwarder or shipping agent',bn:'ফ্রেইট ফরোয়ার্ডার, শিপিং এজেন্ট',k:'freight forwarder, freight forwarding, forwarder, shipping agent, shipping agency, shipping line, sea freight, air freight, ফ্রেইট',tds:{r:1,g:1,alt:'or 10% of commission, whichever is higher',s:'ITA 2023 s.124 / s.90, TDS Rule 4'},vds:{r:15,code:'S015.10',n:'Freight forwarders.'}},
+// Rent & property
+{id:'rent',c:'Rent',t:'Office, house, shop or warehouse rent',bn:'অফিস, বাসা, দোকান বা গুদাম ভাড়া',k:'rent, house rent, office rent, shop rent, warehouse rent, godown, godown rent, bhara, vara, bhada, basa bhara, office bhara, dokan bhara, premises, space rent, selami, advance rent, ভাড়া, বাসা ভাড়া, অফিস ভাড়া, গুদাম',tds:{r:10,s:'ITA 2023 s.109 (now covers warehouses, selami and premium)'},vds:{r:15,code:'S074.00',n:'Space and premises rent. The tenant deposits the VAT by e-payment or challan.'},n:'Rent must be paid through a bank channel.'},
+{id:'machinery',c:'Rent',t:'Plant, machinery or equipment rental',bn:'যন্ত্রপাতি ভাড়া',k:'machinery rent, equipment rent, equipment hire, crane hire, crane rent, excavator, magnet excavator, forklift, generator rent, payloader, material handler, rental fleet, jontro bhara, ক্রেন ভাড়া, যন্ত্রপাতি ভাড়া',tds:{r:10,s:'ITA 2023 s.109 (plant and machinery rent)'},vds:{r:15,code:'S021.00',n:'Plant or capital machinery rental agency.'},v:'If the vendor supplies operator and fuel and bills per hour as a service, some practitioners treat it as s.90 vehicle/equipment rental at 2%. Check the contract.'},
+{id:'hall',c:'Rent',t:'Convention hall, conference centre, community centre',bn:'কনভেনশন হল, কমিউনিটি সেন্টার',k:'convention hall, conference hall, community center, community centre, venue, hall rent, banquet, wedding hall, কমিউনিটি সেন্টার, হল ভাড়া',tds:{r:10,s:'ITA 2023 s.110'},vds:{r:15,code:'S017.00',n:'Community centre.'}},
+{id:'hotel',c:'Rent',t:'Hotel stay or restaurant bill',bn:'হোটেল, রেস্টুরেন্ট',k:'hotel, room, accommodation, guest house, resort, restaurant, resturant, khabar hotel, dinner bill',tds:{r:10,s:'ITA 2023 s.90, TDS Rule 4 (other services)'},vds:{r:15,code:'S001.10',n:'AC hotel 15%, non-AC hotel 10%; restaurant (S001.20) 5%.'},v:'Practice varies for hotel and restaurant bills; confirm the TDS treatment with your adviser.'},
+{id:'property',c:'Rent',t:'Buying land, flat or property (registration)',bn:'জমি বা ফ্ল্যাট কেনা (রেজিস্ট্রেশন)',k:'land purchase, land registration, jomi, জমি, flat purchase, flat kena, deed, dolil, দলিল, property transfer, registration, mutation',tds:{txt:'Area-based schedule',s:'ITA 2023 s.125'},vds:{r:null,txt:'Not a VDS item.'},n:'Collected at registration by the sub-registrar under s.125, by location (per katha / per sq m) or a percentage of deed value, whichever is higher.'},
+{id:'developer',c:'Rent',t:'Landowner income from developer',bn:'ডেভেলপার থেকে জমির মালিকের আয়',k:'developer, land owner, signing money, real estate developer, joint venture land, ডেভেলপার',tds:{r:15,s:'ITA 2023 s.115'},vds:{r:2,code:'S010.10 / S010.20',n:'Land development 2%; building construction 2% up to 1,600 sq ft, 4.5% above.'}},
+// Media & events
+{id:'adagency',c:'Media',t:'Advertising agency, creative or PR agency',bn:'বিজ্ঞাপনী সংস্থা',k:'advertising agency, ad agency, creative agency, media agency, pr agency, public relations, branding, campaign, bigyapon, বিজ্ঞাপন',tds:{r:1,g:1,alt:'or 10% of the agency commission, whichever is higher',s:'ITA 2023 s.90, TDS Rule 4'},vds:{r:15,code:'S007.10',n:'Advertising agency.'}},
+{id:'media',c:'Media',t:'Advert placed directly in newspaper, TV or radio',bn:'পত্রিকা বা টিভিতে বিজ্ঞাপন',k:'newspaper ad, newspaper advertisement, potrika, tv ad, tvc airing, radio ad, billboard, satellite channel, পত্রিকা, টিভি বিজ্ঞাপন',tds:{r:5,s:'ITA 2023 s.92'},vds:{r:15,code:'S054.00',n:'Advertisements in satellite channel programmes.'},v:'Billboard and print-media VAT codes differ; confirm the code on the invoice.'},
+{id:'online',c:'Media',t:'Online advertising (Facebook boost, Google Ads)',bn:'অনলাইন বিজ্ঞাপন, ফেসবুক বুস্ট',k:'facebook boost, boost, fb boost, facebook ad, google ads, youtube ad, digital marketing, online ad, social media ad, seo, ফেসবুক বুস্ট',tds:{r:1,g:1,alt:'local agency: or 10% of commission, whichever is higher. Paid directly to a foreign platform: 10% non-resident rate',s:'ITA 2023 s.90 / s.119'},vds:{r:5,code:'S007.20',n:'New code from July 2026: online advertisement, VAT 5%.'}},
+{id:'event',c:'Media',t:'Event management, training or workshop organiser',bn:'ইভেন্ট ম্যানেজমেন্ট',k:'event, event management, program, programme, seminar, workshop, training organizer, conference arrangement, picnic, annual dinner, sound system, lighting, ইভেন্ট, অনুষ্ঠান, পিকনিক',tds:{r:2,g:1,s:'ITA 2023 s.90, TDS Rule 4 (2% of gross bill)'},vds:{r:15,code:'S071.00',n:'Event management. Sound and lighting rent: S052.00 at 15%.'}},
+{id:'sponsor',c:'Media',t:'Sponsorship',bn:'স্পনসরশিপ',k:'sponsorship, sponsor, spons, স্পনসর',tds:{r:10,s:'ITA 2023 s.90, TDS Rule 4 (other services)'},vds:{r:15,code:'S099.30',n:'Sponsorship services.'}},
+// IT & telecom
+{id:'ites',c:'IT',t:'Software development, IT-enabled services',bn:'সফটওয়্যার ডেভেলপমেন্ট, আইটিইএস',k:'software, software development, app development, website, web design, it service, ites, erp, data entry, call center, bpo, cloud, hosting, সফটওয়্যার, ওয়েবসাইট',tds:{r:0,s:'ITA 2023 Sixth Schedule (ITES exemption)'},vds:{r:5,code:'S099.10',n:'Information technology enabled services.'},n:'0% only for listed ITES with the provider’s exemption evidence; otherwise s.90 other services at 10%.'},
+{id:'license',c:'IT',t:'Software licence, royalty, franchise, brand fee',bn:'সফটওয়্যার লাইসেন্স, রয়্যালটি',k:'license, licence, software license, subscription, royalty, franchise, brand fee, trademark, intellectual property, patent, লাইসেন্স',tds:{r:10,s:'ITA 2023 s.91'},vds:{r:15,code:'S099.20',n:'If paid abroad, VAT on imported service (15%) is deducted by the bank.'}},
+{id:'internet',c:'IT',t:'Internet bill',bn:'ইন্টারনেট বিল',k:'internet, isp, broadband, wifi, bandwidth, data connection, net bill, ইন্টারনেট',tds:{r:5,s:'ITA 2023 s.90, TDS Rule 4'},vds:{r:null,txt:'Check the ISP’s Mushak 6.3; VDS treatment varies.'},v:'VDS treatment for ISP bills not confirmed in the sources used.'},
+{id:'mobile',c:'IT',t:'Mobile operator payments',bn:'মোবাইল অপারেটর',k:'mobile bill, grameenphone, gp, robi, banglalink, teletalk, corporate sim, mobile operator, phone bill, মোবাইল বিল',tds:{r:10,s:'ITA 2023 s.90, TDS Rule 4 (cut from 12%)'},vds:{r:null,txt:'Telecom VAT is collected by the operator; no VDS.'}},
+{id:'mfs',c:'IT',t:'MFS agent or distributor commission',bn:'এমএফএস এজেন্ট কমিশন',k:'bkash, nagad, rocket, mfs, mobile banking agent, distributor commission, বিকাশ, নগদ',tds:{r:10,s:'ITA 2023 s.90, TDS Rule 4 (on commission only)'},vds:{r:null,txt:'Not a VDS item.'}},
+// Finance & investment
+{id:'commission',c:'Finance',t:'Commission, brokerage, discount, fee',bn:'কমিশন, দালালি',k:'commission, brokerage, broker, dalali, দালালি, কমিশন, agent commission, sales commission, referral fee, finder fee',tds:{r:10,s:'ITA 2023 s.94'},vds:{r:15,code:'S099.20',n:'Other services.'}},
+{id:'indent',c:'Finance',t:'Indenting commission',bn:'ইনডেন্টিং কমিশন',k:'indenting, indentor, indent commission, ইনডেন্টিং',tds:{r:7.5,s:'ITA 2023 s.90, TDS Rule 4'},vds:{r:15,code:'S014.00',n:'Indenting organisation.'}},
+{id:'interest',c:'Finance',t:'Bank or FDR interest',bn:'ব্যাংক সুদ, এফডিআর',k:'interest, sud, সুদ, fdr, fixed deposit, savings interest, bank profit, profit on deposit, মুনাফা',tds:{ind:10,co:20,s:'ITA 2023 s.102 (company, trust, AOP 20%)'},vds:{r:null,txt:'Not a VDS item.'}},
+{id:'sanchay',c:'Finance',t:'Savings certificate (Sanchayapatra) profit',bn:'সঞ্চয়পত্রের মুনাফা',k:'sanchayapatra, sanchaypatra, sonchoypotro, savings certificate, সঞ্চয়পত্র',tds:{r:10,s:'ITA 2023 s.105'},vds:{r:null,txt:'Not a VDS item.'}},
+{id:'dividend',c:'Finance',t:'Dividend',bn:'লভ্যাংশ',k:'dividend, lovvangsho, লভ্যাংশ, share profit, cash dividend',tds:{ind:15,co:20,s:'ITA 2023 s.117 (individuals 15%, final)'},vds:{r:null,txt:'Not a VDS item.'}},
+{id:'lc',c:'Finance',t:'LC commission',bn:'এলসি কমিশন',k:'lc commission, letter of credit, lc opening, bank charge lc',tds:{r:5,s:'ITA 2023 s.96'},vds:{r:null,txt:'Bank VAT is charged by the bank.'}},
+{id:'salary',c:'Finance',t:'Salary',bn:'বেতন',k:'salary, beton, বেতন, wages, staff pay, bonus, overtime, payroll',tds:{txt:'Average rate',s:'ITA 2023 s.86'},vds:{r:null,txt:'Not a VDS item.'},n:'Deduct each month at the average rate: estimated annual tax divided by estimated annual taxable salary.'},
+{id:'wppf',c:'Finance',t:'WPPF payment to workers',bn:'ডব্লিউপিপিএফ',k:'wppf, workers profit participation fund, profit participation',tds:{r:10,s:'ITA 2023 s.88'},vds:{r:null,txt:'Not a VDS item.'}},
+{id:'electric',c:'Finance',t:'Purchase of electricity (from a power producer)',bn:'বিদ্যুৎ ক্রয়',k:'electricity purchase, power purchase, ipp, captive power, bidyut, বিদ্যুৎ',tds:{r:3,s:'ITA 2023 s.114 (cut from 4%)'},vds:{r:null,txt:'Not a VDS item.'},n:'Ordinary utility bills from DESCO, PDB and similar are not deducted.'},
+{id:'lottery',c:'Finance',t:'Lottery, prize, online game winnings',bn:'লটারি, পুরস্কার',k:'lottery, prize, raffle, crossword, online game, winnings, পুরস্কার, লটারি',tds:{r:25,s:'ITA 2023 s.118 (raised from 20%)'},vds:{r:null,txt:'Not a VDS item.'}},
+// Foreign & trade
+{id:'nr_service',c:'Foreign',t:'Foreign consultant or technical fee (non-resident)',bn:'বিদেশি পরামর্শক বা টেকনিক্যাল ফি',k:'foreign consultant, foreign expert, non resident, non-resident, overseas service, foreign technician, remittance abroad, বিদেশি',tds:{ind:20,co:10,s:'ITA 2023 s.119, TDS Rule 5'},vds:{r:15,code:'Imported service',n:'VAT 15% on imported services is deducted by the remitting bank.'},n:'A lower treaty (DTAA) rate needs a tax residency certificate. Tax withheld from a non-resident without a PE is final.'},
+{id:'nr_supply',c:'Foreign',t:'Foreign contractor or supply (non-resident)',bn:'বিদেশি ঠিকাদার বা সরবরাহ',k:'foreign contractor, foreign supplier, epc contractor foreign, offshore supply, non resident contractor',tds:{r:6,s:'ITA 2023 s.119, TDS Rule 5 (cut from 7.5%)'},vds:{r:null,txt:'Goods: VAT at import stage. Services: 15% imported-service VAT via bank.'}},
+{id:'nr_rent',c:'Foreign',t:'Machinery rental from abroad (non-resident)',bn:'বিদেশ থেকে যন্ত্র ভাড়া',k:'foreign equipment rent, machinery lease abroad, charter, foreign crane rent',tds:{r:7.5,s:'ITA 2023 s.119, TDS Rule 5 (cut from 15%)'},vds:{r:15,code:'Imported service',n:'Deducted by the remitting bank.'}},
+{id:'nr_interest',c:'Foreign',t:'Interest on foreign loan (non-resident)',bn:'বিদেশি ঋণের সুদ',k:'foreign loan interest, sofr loan, offshore loan interest, ecb interest, interest abroad',tds:{r:10,s:'ITA 2023 s.119, TDS Rule 5 (cut from 20%)'},vds:{r:null,txt:'Not a VDS item.'}},
+{id:'buyingagent',c:'Foreign',t:'Commission to foreign buyer’s agent (buying house)',bn:'বায়িং হাউস কমিশন',k:'buying house, buyer agent, foreign buyer commission',tds:{r:7.5,s:'ITA 2023 s.116'},vds:{r:null,txt:'Not a VDS item.'}},
+{id:'export',c:'Foreign',t:'Export proceeds',bn:'রপ্তানি আয়',k:'export, export proceeds, export lc, roptani, রপ্তানি',tds:{r:1,s:'ITA 2023 s.123 (deducted by the bank)'},vds:{r:null,txt:'Exports are zero-rated.'}},
+{id:'cashincentive',c:'Foreign',t:'Export cash incentive',bn:'রপ্তানি নগদ প্রণোদনা',k:'cash incentive, cash subsidy, export incentive, প্রণোদনা',tds:{r:5,s:'ITA 2023 s.112 (cut from 10%)'},vds:{r:null,txt:'Not a VDS item.'}},
+{id:'import',c:'Foreign',t:'Import (advance income tax at customs)',bn:'আমদানি (এআইটি)',k:'import, amdani, আমদানি, customs, lc import, ait import, advance income tax import',tds:{txt:'Per HS code',s:'ITA 2023 s.120, TDS Rule 8'},vds:{r:null,txt:'VAT and AT are collected at customs.'},n:'AIT at import is set per HS code in TDS Rule 8 (Table 1 items at 0% were expanded to 77 items for 2026-27).'},
+{id:'retailer',c:'Foreign',t:'Sales to retailers by manufacturer, importer, distributor',bn:'খুচরা বিক্রেতার কাছে বিক্রি',k:'retailer, retail sale, distributor sale, dealer sale, arotdar, aratdar, আড়তদার, খুচরা',tds:{r:0.2,s:'ITA 2023 s.130Ka (new, creditable)'},vds:{r:null,txt:'Not a VDS item.'}}
+];
+const LAWS=[['Income Tax Act 2023','Authentic English text, SRO 404-Law/2025'],['Finance Act 2026','Enacted 30 June 2026, effective 1 July 2026'],['TDS Rules 2026','SRO 273-Law/Income Tax-5/2026'],['VAT & SD Act 2012','Sections 49 and 50 (VAT deduction at source)'],['VDS Rules 2025','SRO 182-Ain/2025/310-Mushak, amended by SRO 258/2026 (7 June 2026)'],['Startup VAT exemption','SRO 147/2026, until 30 June 2035'],['Freelancer VAT exemption','SRO 255/2026, until 30 June 2029']];
+const FEED=[['Meeting fee, training fee, honorarium','10% → 20%'],['Technical service paid to an individual','10% → 15%'],['Transport, vehicle rental, repair','5% → 2%'],['Motor garage, workshop, dockyard','8% → 5%'],['Mobile network operator','12% → 10%'],['Security, cleaning, manpower, media agency','gross basis 1%'],['Dividend to individuals','15% final'],['Electricity purchase','4% → 3%'],['Export cash incentive','10% → 5%'],['Lottery and online game winnings','20% → 25%'],['Packing materials','5% → 3%'],['Non-resident contractor or supply','7.5% → 6%'],['Non-resident interest','20% → 10%'],['Sales to retailers (new)','0.2%'],['Online advertising, new VAT code S007.20','VDS 5%']];
+
+const CATS=[['all','All'],['Goods','Goods'],['Works','Works'],['Professional','Professional'],['Facility','Facility'],['Transport','Transport'],['Rent','Rent & property'],['Media','Media'],['IT','IT & telecom'],['Finance','Finance'],['Foreign','Foreign & trade']];
+const STOP=new Set('a an the for of to in on at my our is are was what how much ki koto er ar r dilam dibo deya deoa theke jonno payment pay paid bill bills vat tax ait tds vds rate charge cost fee cut deduct deduction hobe lagbe and or with from by this that amount tk taka টাকা বিল এর কত ভ্যাট কর'.split(' '));
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9ঀ-৿&]+/g,' ').trim();
+const toks=s=>norm(s).split(' ').filter(w=>w&&!STOP.has(w));
+const IDX=R.map(e=>({e,phr:e.k.split(',').map(p=>norm(p)).filter(Boolean),words:[...new Set(toks(e.t+' '+e.bn+' '+e.k))],title:new Set(toks(e.t+' '+e.bn))}));
+function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];let m=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(c[j]<m)m=c[j]}if(m>max)return max+1;p=c}return p[b.length]}
+function search(q){const qt=toks(q),qs=norm(q);if(!qt.length)return[];return IDX.map(x=>{let s=0;for(const w of qt){let b=0;for(const k of x.words){if(k===w){b=3;break}if(w.length>=3&&(k.startsWith(w)||w.startsWith(k)&&k.length>=4))b=Math.max(b,2);else if(w.length>=3&&k.length>=3){const md=w.length>=7?2:1;if(lev(w,k,md)<=md)b=Math.max(b,1.4)}}if(b&&x.title.has(w))b+=.6;s+=b}for(const p of x.phr)if(p.length>=4&&p.includes(' ')&&qs.includes(p))s+=3;return{e:x.e,s}}).filter(r=>r.s>=1.4).sort((a,b)=>b.s-a.s).slice(0,10).map(r=>r.e)}
+const st={tab:'search',cat:'all',sel:null,list:[],amt:250000,incl:false,payee:'co',psr:true,bank:true,m63:false,saved:[],recent:[]};
+const load=()=>{try{const s=JSON.parse(localStorage.getItem('taxmate-app')||'{}');Object.assign(st,{amt:s.amt||st.amt,payee:s.payee||st.payee,saved:Array.isArray(s.saved)?s.saved:[],recent:Array.isArray(s.recent)?s.recent:[]})}catch(e){}};
+const save=()=>{try{localStorage.setItem('taxmate-app',JSON.stringify({amt:st.amt,payee:st.payee,saved:st.saved.slice(0,50),recent:st.recent.slice(0,15)}))}catch(e){}};
+load();
+const fmt=n=>'Tk '+Math.round(n).toLocaleString('en-IN');
+const pc=r=>(Math.round(r*100)/100)+'%';
+const byId=id=>R.find(e=>e.id===id);
+function tdsTag(e){const t=e.tds;if(t.txt)return 'AIT: '+t.txt;if(t.r!=null)return 'AIT '+pc(t.r);return 'AIT '+pc(t.co)+' / '+pc(t.ind)}
+function vdsTag(e){return e.vds.r==null?'No VDS':'VDS '+pc(e.vds.r)}
+function detectPayee(q){const n=' '+norm(q)+' ';if(/ (ltd|limited|company|firm|agency|co|corporation|enterprise|কোম্পানি) /.test(n))return'co';if(/ (individual|person|freelancer|bhai|vai|personal|ব্যক্তি) /.test(n))return'ind';return null}
+function calc(e,o){const t=e.tds,v=e.vds;const tr=t.txt?null:(t.r!=null?t.r:(o.payee==='ind'?t.ind:t.co));const fails=(o.psr?0:1)+(o.bank?0:1);const mult=tr&&fails?(fails===1?1.5:2):1;const trEff=tr==null?null:tr*mult;let vr=v.r==null?0:v.r;if(v.goods&&o.m63)vr=0;const base=o.incl&&vr?o.amt/(1+vr/100):o.amt;const vat=base*vr/100;const tds=trEff==null?0:base*trEff/100;return{trEff,fails,vr,base,vat,tds,net:base+vat-tds-vat,gov:tds+vat}}
+function resRow(e){return '<button class="res" type="button" data-id="'+e.id+'"><b>'+esc(e.t)+'</b><span class="bn">'+esc(e.bn)+'</span><span class="rt"><span class="tag">'+esc(tdsTag(e))+'</span><span class="tag">'+esc(vdsTag(e))+'</span>'+(e.v?'<span class="tag v">verify</span>':'')+'</span></button>'}
+function renderList(){const q=$('#q').value.trim();const box=$('#results');
+if(!st.list.length){box.innerHTML='<p class="empty">No close match. Try other words'+(ai?', or ask Taxmate AI below.':'.')+'</p>';$('#count').textContent='';}
+else{$('#count').textContent=q?(st.list.length+(st.list.length===1?' rule matches':' rules match')+'. Tap one to open its slip.'):(st.cat==='all'?'Browse all '+R.length+' payment types, or type above.':st.list.length+' payment types in '+CATS.find(c=>c[0]===st.cat)[1]+'.');box.innerHTML=st.list.map(resRow).join('')}
+$('#askai').hidden=!(ai&&q)}
+function renderSlip(){const e=st.sel;if(!e)return;const t=e.tds,v=e.vds,c=calc(e,st);
+$('#stitle').textContent=e.t;$('#sbn').textContent=e.bn;
+let h='<div class="field"><label for="amt">Bill amount (Tk)</label><input class="amt" id="amt" inputmode="numeric" value="'+Math.round(st.amt).toLocaleString('en-IN')+'"></div>';
+h+='<div class="seg" role="group" aria-label="Vendor type"><button type="button" data-p="co" aria-pressed="'+(st.payee==='co')+'">Company / firm</button><button type="button" data-p="ind" aria-pressed="'+(st.payee==='ind')+'">Individual</button></div>';
+h+='<label class="tg">Amount includes VAT<input type="checkbox" id="incl" '+(st.incl?'checked':'')+'></label><label class="tg">Vendor showed PSR<input type="checkbox" id="psr" '+(st.psr?'checked':'')+'></label><label class="tg">Paying through bank<input type="checkbox" id="bank" '+(st.bank?'checked':'')+'></label>'+(v.goods?'<label class="tg">Supplier gave Mushak 6.3 at 15%<input type="checkbox" id="m63" '+(st.m63?'checked':'')+'></label>':'');
+h+='<div class="big"><span>Pay the vendor</span><strong>'+fmt(c.net)+'</strong></div><table class="rows"><tbody>';
+h+='<tr><td>Bill value before VAT</td><td>'+fmt(c.base)+'</td></tr>';
+if(c.vat)h+='<tr><td>VAT on invoice, '+pc(c.vr)+'</td><td>'+fmt(c.vat)+'</td></tr>';
+h+='<tr class="ded"><td>AIT / TDS '+(c.trEff==null?'(see note)':pc(c.trEff))+'<small>'+esc(t.s)+(t.g?' · on gross bill':'')+'</small></td><td>− '+fmt(c.tds)+'</td></tr>';
+h+='<tr class="ded"><td>VDS '+(v.r==null?'(none)':pc(c.vr))+'<small>'+esc(v.r==null?v.txt:(v.code+' · '+v.n))+'</small></td><td>− '+fmt(c.vat)+'</td></tr>';
+h+='<tr class="tot"><td>Deposit to government</td><td>'+fmt(c.gov)+'</td></tr></tbody></table>';
+const n=[];if(t.r==null&&t.ind!=null)n.push('Rate depends on the vendor: '+pc(t.co)+' for a company or firm, '+pc(t.ind)+' for an individual.');
+if(t.alt)n.push('Basis: '+t.alt+'.');if(t.txt)n.push('No flat percentage for this payment; the amounts above exclude AIT.');
+if(c.fails&&c.trEff!=null)n.push((c.fails===1?'Rate raised by 50%':'Rate doubled')+' because '+(!st.psr&&!st.bank?'there is no PSR and the payment is in cash':!st.psr?'the vendor did not show PSR':'payment is outside the bank channel')+'.'+(c.fails===2?' Sources differ on 2× vs 1.5×1.5; check TDS Rules 2026.':''));
+if(v.goods&&st.m63)n.push('No VDS: the supplier issued Mushak 6.3 at the standard 15% rate.');if(e.n)n.push(e.n);
+h+='<div class="notes">'+n.map(x=>'<p>'+esc(x)+'</p>').join('')+(e.v?'<p class="warn">Verify: '+esc(e.v)+'</p>':'')+'</div>';
+h+='<div class="acts"><button class="act pri" type="button" id="savebtn">Save slip</button><button class="act" type="button" id="share">Share</button></div>';
+$('#slip').innerHTML=h}
+function summary(){const e=st.sel,c=calc(e,st);return [e.t,'Bill before VAT: '+fmt(c.base),c.vat?'VAT '+pc(c.vr)+': '+fmt(c.vat):'','AIT/TDS '+(c.trEff==null?'n/a':pc(c.trEff))+': '+fmt(c.tds)+' ('+e.tds.s+')','VDS: '+fmt(c.vat)+(e.vds.code&&e.vds.r!=null?' ('+e.vds.code+')':''),'Pay vendor: '+fmt(c.net),'Deposit to govt: '+fmt(c.gov),'Taxmate BD · FY 2026-27 rules (verify against gazette)'].filter(Boolean).join('\n')}
+function renderHist(){$('#saved').innerHTML=st.saved.length?st.saved.map((s,i)=>{const e=byId(s.id);if(!e)return'';const c=calc(e,s);return '<button class="hist" type="button" data-saved="'+i+'"><b>'+esc(e.t)+'</b><span>'+esc(fmt(s.amt)+' bill · '+s.date)+'</span><strong>'+esc(fmt(c.net))+'</strong></button>'}).join('')+'<button class="link" type="button" id="clearsaved">Clear saved slips</button>':'<p class="empty">Open a slip and tap Save slip to keep it here.</p>';
+$('#recent').innerHTML=st.recent.length?st.recent.map(r=>'<button class="hist" type="button" data-recent="'+esc(r)+'"><b>'+esc(r)+'</b><span>Search again</span></button>').join(''):'<p class="empty">Your searches will appear here.</p>'}
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1800)}
+function openSheet(e){st.sel=e;renderSlip();$('#sheet').classList.add('on');$('#sheet').scrollTop=0;$('#slip').scrollTop=0;const q=$('#q').value.trim();if(q){st.recent=[q].concat(st.recent.filter(r=>r!==q)).slice(0,15);save()}}
+function closeSheet(){$('#sheet').classList.remove('on')}
+function setTab(t){st.tab=t;for(const b of document.querySelectorAll('.nav button'))b.setAttribute('aria-current',b.dataset.tab===t?'page':'false');$('#p-search').hidden=t!=='search';$('#p-hist').hidden=t!=='hist';$('#p-laws').hidden=t!=='laws';if(t==='hist')renderHist()}
+function run(q){const t=q.trim();$('.sw').classList.toggle('has',!!t);$('#aibox').hidden=true;if(t){st.list=search(t);const p=detectPayee(t);if(p)st.payee=p}else st.list=st.cat==='all'?R.slice():R.filter(e=>e.c===st.cat);renderList();if(st.tab!=='search')setTab('search')}
+$('#chips').innerHTML=CATS.map(c=>'<button class="chip" type="button" data-cat="'+c[0]+'" aria-pressed="'+(c[0]==='all')+'">'+esc(c[1])+'</button>').join('');
+$('#laws').innerHTML=LAWS.map(l=>'<tr><td>'+esc(l[0])+'</td><td>'+esc(l[1])+'</td></tr>').join('');
+$('#feed').innerHTML=FEED.map(f=>'<li><span>'+esc(f[0])+'</span><span>'+esc(f[1])+'</span></li>').join('');
+let tm;$('#q').addEventListener('input',ev=>{clearTimeout(tm);tm=setTimeout(()=>run(ev.target.value),120)});
+$('#sform').addEventListener('submit',ev=>{ev.preventDefault();$('#q').blur();run($('#q').value);if(st.list[0]&&$('#q').value.trim())openSheet(st.list[0])});
+$('#clr').addEventListener('click',()=>{$('#q').value='';run('');$('#q').focus()});
+$('#chips').addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(!b)return;st.cat=b.dataset.cat;for(const c of document.querySelectorAll('.chip'))c.setAttribute('aria-pressed',c===b);$('#q').value='';run('')});
+$('#results').addEventListener('click',ev=>{const b=ev.target.closest('.res');if(b)openSheet(byId(b.dataset.id))});
+document.querySelector('.nav').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)setTab(b.dataset.tab)});
+$('#back').addEventListener('click',closeSheet);
+const slip=$('#slip');
+slip.addEventListener('click',async ev=>{const p=ev.target.closest('[data-p]');if(p){st.payee=p.dataset.p;save();renderSlip();return}
+if(ev.target.id==='savebtn'){const d=new Date();st.saved.unshift({id:st.sel.id,amt:st.amt,payee:st.payee,incl:st.incl,psr:st.psr,bank:st.bank,m63:st.m63,date:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})});save();toast('Slip saved')}
+if(ev.target.id==='share'){const txt=summary();const Sh=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Share;try{if(Sh){await Sh.share({title:'Taxmate BD slip',text:txt,dialogTitle:'Share slip'})}else{await navigator.clipboard.writeText(txt);toast('Copied to clipboard')}}catch(e){toast('Could not share')}}});
+slip.addEventListener('change',ev=>{const id=ev.target.id;if(['incl','psr','bank','m63'].includes(id)){st[id]=ev.target.checked;renderSlip()}});
+slip.addEventListener('input',ev=>{if(ev.target.id!=='amt')return;const a=ev.target,pos=a.selectionStart,len=a.value.length;st.amt=Number(a.value.replace(/[^0-9.]/g,''))||0;save();renderSlip();const b=$('#amt');b.focus();const k=Math.max(0,pos+b.value.length-len);try{b.setSelectionRange(k,k)}catch(e){}});
+$('#p-hist').addEventListener('click',ev=>{const s=ev.target.closest('[data-saved]');if(s){const x=st.saved[+s.dataset.saved];Object.assign(st,{amt:x.amt,payee:x.payee,incl:x.incl,psr:x.psr,bank:x.bank,m63:x.m63});openSheet(byId(x.id));return}
+const r=ev.target.closest('[data-recent]');if(r){$('#q').value=r.dataset.recent;run(r.dataset.recent);return}
+if(ev.target.id==='clearsaved'){st.saved=[];save();renderHist();toast('Saved slips cleared')}});
+// Android hardware back: close slip, then return to Search, then exit
+const App=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;
+if(App&&App.addListener)App.addListener('backButton',()=>{if($('#sheet').classList.contains('on'))closeSheet();else if(st.tab!=='search')setTab('search');else App.exitApp()});
+const SB=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.StatusBar;if(SB){try{SB.setBackgroundColor({color:'#006a4e'});SB.setStyle({style:'DARK'})}catch(e){}}
+// Optional AI matching: only where a Claude runtime is present (web preview). The native app will call the Taxmate API instead.
+let ai=null,busy=false;
+const CAT=R.map(e=>e.id+' | '+e.t+' | '+tdsTag(e)+' | '+vdsTag(e)).join('\n');
+(async()=>{try{if(window.claude&&claude.use)ai=await claude.use('sample')}catch(e){ai=null}renderList()})();
+$('#askai').addEventListener('click',async()=>{const q=$('#q').value.trim(),box=$('#aibox');if(!ai||busy||!q)return;busy=true;$('#askai').textContent='Thinking…';box.hidden=false;box.textContent='Reading the rule base…';
+const prompt='You are Taxmate BD, a Bangladesh withholding-tax assistant. A user described a payment in everyday words (English, Bangla or Banglish). Choose the 1 to 3 catalogue entries that best fit it, best first. Use only ids from the catalogue. Reply with JSON only: {"ids":["id"],"payee":"company|individual|unknown","note":"one or two plain sentences in the user\'s language saying which rule applies and what condition to check. Do not state any rate that is not in the catalogue."}\n\nCatalogue (id | payment | AIT | VDS):\n'+CAT+'\n\nUser payment: '+q;
+try{const r=await ai.json(prompt,{modelTier:'quick'});const ids=Array.isArray(r&&r.ids)?r.ids.filter(i=>byId(i)):[];if(!ids.length)box.textContent='Taxmate AI could not match that. Say who you pay and for what.';else{st.list=ids.map(byId).concat(st.list.filter(e=>!ids.includes(e.id))).slice(0,10);if(r.payee==='company')st.payee='co';if(r.payee==='individual')st.payee='ind';renderList();box.hidden=false;box.textContent='Taxmate AI: '+String(r.note||'Best match shown first.')}}
+catch(err){box.textContent=err&&err.code==='rate_limited'?'Taxmate AI is busy. Try again in a minute.':'Taxmate AI could not answer just now.';if(err&&err.code==='not_granted'){ai=null;box.hidden=true}}
+busy=false;$('#askai').textContent='Not right? Ask Taxmate AI';$('#askai').hidden=!ai});
+run('');
+}
+</script>
+</body>
+</html>
